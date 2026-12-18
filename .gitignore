@@ -1,0 +1,16 @@
+# Programas compilados (se regeneran, no se guardan)
+/bin/
+
+# Secretos: la clave del proveedor NUNCA se sube
+.env
+
+# Datos locales: favoritos reales y cualquier dato de prueba
+/data/
+
+# Resultados de pruebas y cobertura
+*.test
+*.out
+
+# Archivos del sistema o del editor
+.DS_Store
+.idea/
