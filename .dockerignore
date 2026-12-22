@@ -1,0 +1,11 @@
+.git
+.env
+.env.*
+!.env.example
+bin/
+data/
+docs/
+*.test
+*.out
+.DS_Store
+.idea/
