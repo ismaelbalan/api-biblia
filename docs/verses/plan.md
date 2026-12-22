@@ -151,6 +151,11 @@ Toda la API (incluyendo el futuro slice `favorites`) comparte este esquema JSON 
 | `502` | `PROVIDER_ERROR` | Falta `BIBLEVERSE_API_KEY`, error de red/DNS, HTTP distinto de `200` del proveedor (`401`, `403`, `404`, `429`, `5xx`), JSON inválido, texto vacío o versículos esperados faltantes. **Nunca exponer la API key ni trazas internas.** |
 | `504` | `PROVIDER_TIMEOUT` | La llamada al proveedor excede el timeout configurado (`BIBLE_API_TIMEOUT_SECONDS`, por defecto `10` s). |
 
+### Errores transversales del router y precedencia *(enmienda O1/O5)*
+
+- **Precedencia de validación (`O1`):** se valida `topicId` antes que `version`; si el tema no existe y además `version` es inválida, la API responde `404 TOPIC_NOT_FOUND`.
+- **Errores globales del router (`O5`):** toda ruta inexistente o método no soportado responde `404` con `ROUTE_NOT_FOUND`, y cualquier `panic` recuperado por el servidor responde `500` con `INTERNAL_ERROR`, siempre bajo el mismo esquema JSON `{"error":{"code","message"}}`.
+
 ---
 
 ## 5. Integración con el proveedor externo (`bibleverse-api.com`)
