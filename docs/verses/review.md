@@ -4,8 +4,10 @@
 - **Slice:** `verses`
 - **Modelo utilizado:** `Claude Opus` (familia distinta al Planner `Gemini Neon` y al Worker `Claude Sonnet`)
 - **Fecha:** `2026-12-21`
-- **Commits revisados:** `57543f3` (plan) y `a0e2064` (implementación)
-- **Veredicto:** ❌ **CAMBIOS REQUERIDOS** — 1 hallazgo bloqueante abierto (`H1`).
+- **Commits revisados:** `57543f3` (plan), `a0e2064` (implementación) y `1aaac8b` (corrección de `H1`)
+- **Veredicto inicial (`34ad7f7`):** ❌ **CAMBIOS REQUERIDOS** — 1 hallazgo bloqueante abierto (`H1`).
+- **Veredicto tras re-verificación:** ✅ **APROBADO** — `H1` cerrado; sin hallazgos bloqueantes abiertos (`H2` no bloqueante, pendiente de decisión).
+- **Nota de modelos:** la corrección de `H1` (`1aaac8b`) la hizo el Worker con `Gemini Helium`, no con `Claude Sonnet`, porque Sonnet alcanzó su límite de cuota. La re-verificación la hizo el Reviewer con `Claude Opus`.
 
 ---
 
@@ -86,5 +88,32 @@
 
 | Hallazgo | Estado | Commit de corrección | Re-verificación |
 | :--- | :--- | :--- | :--- |
-| H1 | 🔴 Abierto | — | — |
+| H1 | ✅ Cerrado | `1aaac8b` | Ver §5 |
 | H2 | 🟡 Pendiente de decisión | — | — |
+
+---
+
+## 5. Re-verificación de `H1` (Reviewer, `Claude Opus`)
+
+**Revisión del cambio (`git show 1aaac8b`):**
+- `internal/apierror/apierror.go`: helper compartido `Write` con el esquema `{"error":{"code","message"}}`.
+- `slices/verses/handler.go`: usa `apierror.Write`; se eliminó el helper privado duplicado.
+- `cmd/api/main.go`: `gin.New()` + `gin.Logger()` + `gin.CustomRecovery` (`500 INTERNAL_ERROR`) + `NoRoute` (`404 ROUTE_NOT_FOUND`).
+- `cmd/api/main_test.go`: tests de router para `NoRoute` (3 casos) y `panic`, que validan `Content-Type` JSON y el esquema común.
+
+**Verificaciones propias:**
+
+| # | Verificación | Resultado |
+| :---: | :--- | :--- |
+| R1 | `go vet ./...` | ✅ |
+| R2 | `go test -count=1 ./...` (`cmd/api` + `slices/verses`) | ✅ PASS |
+| R3 | Pasos de reproducción de `H1` con binario real (`:8082`): `GET /api/v1/nope`, `GET /api/v1/topics/soul`, `POST /api/v1/topics` y, adicional, `DELETE /api/v1/topics/soul/verses` | ✅ los 4 responden `404 application/json` con `{"error":{"code":"ROUTE_NOT_FOUND","message":"La ruta solicitada no existe."}}` |
+| R4 | `panic` → `500` JSON `INTERNAL_ERROR` | ✅ cubierto por `TestRouterPanicRecoveryUsesCommonErrorFormat` |
+| R5 | Sin regresiones: `/health` `200`, `TOPIC_NOT_FOUND` `404`, `INVALID_VERSION` `400` | ✅ |
+| R6 | Sin regresiones con proveedor real: 5 temas × `rv1960`/`nvi` | ✅ 10/10, 3 versículos cada uno |
+
+**Resultado:** el criterio afectado (*formato común de errores en toda la API*) **se cumple**. `H1` queda **cerrado**.
+
+### Observación nueva (no bloqueante)
+
+- **O5 — Contrato por actualizar:** la corrección introduce dos códigos (`ROUTE_NOT_FOUND` `404` e `INTERNAL_ERROR` `500`) que todavía no aparecen en la tabla §4 de `plan.md`. Se recomienda que el Planner los agregue para que el contrato, la implementación y la revisión coincidan (criterio del reto). Puede hacerse en el plan del slice `favorites`, que comparte el formato común, o con una enmienda breve a `docs/verses/plan.md`.
