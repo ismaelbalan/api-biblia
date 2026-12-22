@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"api-biblia/internal/apierror"
+
 	"github.com/gin-gonic/gin"
 )
 
@@ -268,7 +270,7 @@ func assertError(t *testing.T, w *httptest.ResponseRecorder, status int, code st
 	if w.Code != status {
 		t.Fatalf("status = %d, quiero %d (body=%s)", w.Code, status, w.Body)
 	}
-	var body errorBody
+	var body apierror.Body
 	if err := json.Unmarshal(w.Body.Bytes(), &body); err != nil {
 		t.Fatalf("cuerpo no es JSON de error: %v", err)
 	}

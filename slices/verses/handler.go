@@ -4,21 +4,10 @@ import (
 	"errors"
 	"net/http"
 
+	"api-biblia/internal/apierror"
+
 	"github.com/gin-gonic/gin"
 )
-
-type errorBody struct {
-	Error errorDetail `json:"error"`
-}
-
-type errorDetail struct {
-	Code    string `json:"code"`
-	Message string `json:"message"`
-}
-
-func writeError(c *gin.Context, status int, code, message string) {
-	c.JSON(status, errorBody{Error: errorDetail{Code: code, Message: message}})
-}
 
 // RegisterRoutes monta las rutas del slice en el grupo dado (p. ej. /api/v1).
 func RegisterRoutes(rg *gin.RouterGroup, provider Provider) {
@@ -29,14 +18,14 @@ func RegisterRoutes(rg *gin.RouterGroup, provider Provider) {
 	rg.GET("/topics/:topicId/verses", func(c *gin.Context) {
 		topic, ok := LookupTopic(c.Param("topicId"))
 		if !ok {
-			writeError(c, http.StatusNotFound, "TOPIC_NOT_FOUND", "El tema solicitado no existe en el catálogo.")
+			apierror.Write(c, http.StatusNotFound, "TOPIC_NOT_FOUND", "El tema solicitado no existe en el catálogo.")
 			return
 		}
 
 		raw, provided := c.GetQuery("version")
 		version, ok := ResolveVersion(raw, provided)
 		if !ok {
-			writeError(c, http.StatusBadRequest, "INVALID_VERSION", "El parámetro version debe ser rv1960 o nvi.")
+			apierror.Write(c, http.StatusBadRequest, "INVALID_VERSION", "El parámetro version debe ser rv1960 o nvi.")
 			return
 		}
 
@@ -44,9 +33,9 @@ func RegisterRoutes(rg *gin.RouterGroup, provider Provider) {
 		if err != nil {
 			switch {
 			case errors.Is(err, ErrProviderTimeout):
-				writeError(c, http.StatusGatewayTimeout, "PROVIDER_TIMEOUT", "El proveedor de versículos no respondió a tiempo.")
+				apierror.Write(c, http.StatusGatewayTimeout, "PROVIDER_TIMEOUT", "El proveedor de versículos no respondió a tiempo.")
 			default:
-				writeError(c, http.StatusBadGateway, "PROVIDER_ERROR", "No se pudo obtener los versículos del proveedor.")
+				apierror.Write(c, http.StatusBadGateway, "PROVIDER_ERROR", "No se pudo obtener los versículos del proveedor.")
 			}
 			return
 		}

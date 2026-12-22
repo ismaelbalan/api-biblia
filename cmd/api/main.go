@@ -7,13 +7,21 @@ import (
 	"strconv"
 	"time"
 
+	"api-biblia/internal/apierror"
 	"api-biblia/slices/verses"
 
 	"github.com/gin-gonic/gin"
 )
 
 func newRouter(provider verses.Provider) *gin.Engine {
-	r := gin.Default()
+	r := gin.New()
+	r.Use(gin.Logger())
+	r.Use(gin.CustomRecovery(func(c *gin.Context, _ any) {
+		apierror.Write(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Ocurrió un error interno del servidor.")
+	}))
+	r.NoRoute(func(c *gin.Context) {
+		apierror.Write(c, http.StatusNotFound, "ROUTE_NOT_FOUND", "La ruta solicitada no existe.")
+	})
 	r.GET("/health", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{"status": "ok"})
 	})
